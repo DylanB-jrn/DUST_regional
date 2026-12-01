@@ -1,0 +1,113 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4
+5          %let root= ./;
+6          %let fpath=./;
+7
+8          %let respvar= Prod_g_m2;
+9          %let period=postdrought;
+10
+11         %let CONUM= 190; *Sample size (number of counties) for AICc calculations;
+12
+13         %put &respvar;
+14         %put &period;
+15
+16         *import the DUST data;
+17
+18         *sample of the DUST data (60 post-drought counties), inline instead of the xlsx import;
+19         data Dust_data;
+20         	infile datalines dsd truncover;
+21         	length FIPS 8 in_Co_190 $3 period $12 Yield_bu_ac 8 Prod_g_m2 8 PPT_wy 8 Tmax_gs 8 _90FDays 8 Pcnt_Cropland_abnd 8 Grassland $30 Eros_pct 8 disturb_min 8 sand_wt_mean 8 sandvf_wt_mean 8 silt_wt_mean 8 disturbed_wt_mean 8;
+22         	input FIPS in_Co_190 period Yield_bu_ac Prod_g_m2 PPT_wy Tmax_gs _90FDays Pcnt_Cropland_abnd Grassland Eros_pct disturb_min sand_wt_mean sandvf_wt_mean silt_wt_mean disturbed_wt_mean;
+23         datalines;
+84         ;
+85         run;
+Prod_g_m2
+postdrought
+NOTE: DATA WORK.DUST_DATA
+
+NOTE: Processing inline DATALINES (60 lines)
+
+NOTE: The data set WORK.DUST_DATA has 60 observations and 16 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+86
+87         *import the list of models (small sample of the model list);
+88         data Model_list;
+89         	length models $200;
+90         	infile datalines truncover;
+91         	input models $200.;
+92         datalines;
+98         ;
+99         run;
+NOTE: DATA WORK.MODEL_LIST
+
+NOTE: Processing inline DATALINES (5 lines)
+
+NOTE: The data set WORK.MODEL_LIST has 5 observations and 1 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+100
+101        *set log to temp file;
+102        filename myfile "&fpath.mylog3.log";
+NOTE: Fileref MYFILE assigned to ./mylog3.log.
+103        proc printto log=myfile;
+104        run;
+169
+170        *resort by smallest AIC;
+171
+172        Proc sort data=results noduprecs; *removes duplicate models;
+173        	by descending _ADJRSQ_ ;
+174        run;quit;
+NOTE: PROC SORT data=WORK.RESULTS
+
+NOTE: There were 6 observations read from the data set WORK.RESULTS.
+NOTE: 0 duplicate observations were deleted.
+NOTE: The data set WORK.RESULTS has 6 observations and 19 variables.
+NOTE: PROC SORT statement used.
+175
+176        *Export the list of model statements;
+177
+178        proc export data=results
+179                    outfile= "&fpath.MMC_results_190co_18DEC_2020.csv"
+180                    dbms=csv replace;
+181        run;quit;
+NOTE: PROC EXPORT data=WORK.RESULTS outfile=./MMC_results_190co_18DEC_2020.csv
+
+6 records created in ./MMC_results_190co_18DEC_2020.csv from WORK.RESULTS.
+NOTE: "./MMC_results_190co_18DEC_2020.csv" file was successfully created.
+182
+183        /*
+184        *Pre-Drought;
+185        proc reg data=Dust_data;
+186        	where period="predrought" and in_Co_190="yes";
+187        	model Prod_g_m2 = disturb_wt_mean Pcnt_Cropland_abnd FLOW PPT_wy Tmax_gs ;
+188        run;quit;
+189
+190        *Drought;
+191        proc reg data=Dust_data;
+192        	where period="drought" and in_Co_190="yes";
+193        	model Prod_g_m2 = Eros_pct disturb_wt_mean Pcnt_Cropland_abnd PPT_wy Tmax_gs;
+194        run;quit;
+195
+196        *Drought normalized;
+197        proc reg data=Dust_data;
+198        	where period="drought" and in_Co_190="yes";
+199        	model Prod_gm2_rel = Pcnt_Cropland_abnd FLOW Avg_SWC_0_20 PPT_gs Tmax_gs;
+200        run;quit;
+201
+202        *Post-Drought;
+203        proc reg data=Dust_data;
+204        	where period="postdrought" and in_Co_190="yes";
+205        	model Prod_g_m2 = Eros_pct disturb_wt_mean SLOPE_MEAN FLOW PPT_wy Tmax_gs;
+206        run;quit;
+207
+208        *Post-Drought Normalized;
+209        proc reg data=Dust_data;
+210        	where period="postdrought" and in_Co_190="yes";
+211        	model Prod_g_m2 = ELEV_MEAN SLOPE_MEAN Tmax_gs Tmax_gs_rel;
+212        run;quit;
