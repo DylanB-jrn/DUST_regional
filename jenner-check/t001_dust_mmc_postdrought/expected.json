@@ -1,0 +1,16 @@
+{
+  "_captured_at": "2026-12-01T18:49:02.118031Z",
+  "_captured_run_id": "r_92eac0d027034d238935cd4bf278e575",
+  "status": "ok",
+  "exit_code": 1,
+  "log_contains": [
+    "NOTE: The data set WORK.DUST_DATA has 60 observations and 16 variables.",
+    "NOTE: The data set WORK.MODEL_LIST has 5 observations and 1 variables.",
+    "NOTE: There were 6 observations read from the data set WORK.RESULTS.",
+    "6 records created in ./MMC_results_190co_18DEC_2020.csv from WORK.RESULTS."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ]
+}
